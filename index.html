@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SODA PROMPT GACHA ☆ 水色プロンプトガチャ</title>
+<meta name="description" content="衣装・構図・背景プロンプトをカードパックで引いて、キャラの見た目と合体できる水色ガチャサイト。作者：ぱんだ">
+<style>
+:root{
+--ink:#123a52; --sub:#4d7b96; --sky:#38b6e8; --sky2:#7fdcff; --deep:#0e7fb8;
+--foam:#ffffff; --mist:#e8f8ff; --mist2:#d3f1ff; --line:#b9e6f7; --gold:#ffc94d;
+--shadow:0 10px 28px rgba(14,127,184,.20); --r:24px;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+color:var(--ink);font-size:17px;line-height:1.55;overflow-x:hidden;
+background:
+radial-gradient(circle at 12% 8%,rgba(255,255,255,.95) 0 26px,transparent 27px),
+radial-gradient(circle at 88% 18%,rgba(255,255,255,.8) 0 18px,transparent 19px),
+radial-gradient(circle at 78% 62%,rgba(255,255,255,.65) 0 30px,transparent 31px),
+radial-gradient(circle at 8% 78%,rgba(255,255,255,.7) 0 16px,transparent 17px),
+linear-gradient(180deg,#c9f2ff 0%,#eafaff 34%,#d8f4ff 100%);
+background-attachment:fixed;min-height:100dvh;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;padding:0}
+input,textarea{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+#app{max-width:480px;margin:0 auto;padding:0 14px calc(104px + env(safe-area-inset-bottom));position:relative}
+.bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.bubbles i{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.75);
+background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95),rgba(255,255,255,.08) 55%);
+animation:rise linear infinite}
+@keyframes rise{from{transform:translateY(12vh)}to{transform:translateY(-112vh)}}
+header{position:relative;z-index:2;padding-top:14px}
+.logo{text-align:center;margin:2px 0 10px}
+.logo.en{font-size:30px;font-weight:900;letter-spacing:.06em;color:var(--deep);
+text-shadow:0 2px 0 #fff,0 5px 14px rgba(56,182,232,.45);line-height:1.15}
+.logo.jp{font-size:16px;font-weight:800;color:var(--sub);letter-spacing:.28em;margin-top:2px}
+.status{background:rgba(255,255,255,.88);border:2px solid #fff;border-radius:20px;box-shadow:var(--shadow);
+padding:10px 12px;display:flex;align-items:center;gap:10px}
+.avatar{width:52px;height:52px;flex:0 0 52px;border-radius:50%;display:grid;place-items:center;font-size:26px;color:#fff;
+background:radial-gradient(circle at 32% 28%,#bff1ff,var(--sky) 58%,var(--deep));border:3px solid #fff;box-shadow:0 4px 12px rgba(14,127,184,.35)}
+.st-main{flex:1;min-width:0}
+.st-row{display:flex;align-items:baseline;gap:8px}
+.rank{font-weight:900;font-size:19px;color:var(--deep);white-space:nowrap}
+.player{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.expbar{height:12px;border-radius:99px;background:var(--mist2);border:1px solid var(--line);overflow:hidden;margin-top:3px}
+.expbar i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--sky2),var(--sky),#1f9be0);transition:width.45s ease}
+.exptext{font-size:13px;color:var(--sub);font-weight:700}
+.st-nums{display:grid;grid-template-columns:1fr;gap:2px;font-size:14px;font-weight:900;white-space:nowrap;text-align:right}
+.st-nums.h{color:#0e7fb8}.st-nums.d{color:var(--deep)}.st-nums.c{color:#d99a00}
+main{position:relative;z-index:1}
+.view{display:none;animation:fadein.18s ease}
+.view.active{display:block}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+h2.sec{font-size:24px;margin:20px 2px 10px;color:var(--deep);letter-spacing:.04em}
+h2.sec small{display:block;font-size:14px;color:var(--sub);letter-spacing:.14em;font-weight:800}
+.card{background:rgba(255,255,255,.92);border:2px solid #fff;border-radius:var(--r);box-shadow:var(--shadow)}
+.pickup{margin-top:14px;overflow:hidden;position:relative}
+.pickup.ph{position:relative;aspect-ratio:4/3;background:var(--mist2)}
+.pickup.ph img{width:100%;height:100%;object-fit:cover}
+.pickup.tag{position:absolute;top:12px;left:12px;background:linear-gradient(90deg,var(--deep),var(--sky));color:#fff;
+font-weight:900;font-size:14px;padding:5px 14px;border-radius:99px;box-shadow:0 4px 12px rgba(14,127,184,.4)}
+.pickup.info{padding:12px 16px 16px}
+.pickup.ttl{font-size:23px;font-weight:900;line-height:1.3}
+.pickup.desc{color:var(--sub);font-weight:700;margin-top:2px}
+.side-btns{display:flex;justify-content:space-between;margin:-34px 8px 0;position:relative;z-index:3}
+.round-btn{width:64px;text-align:center;font-size:13px;font-weight:900;color:var(--deep)}
+.round-btn.ball{width:56px;height:56px;margin:0 auto 2px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#fff;
+background:radial-gradient(circle at 32% 26%,#c8f4ff,var(--sky) 55%,var(--deep));border:3px solid #fff;box-shadow:0 6px 16px rgba(14,127,184,.4);position:relative}
+.round-btn.badge{position:absolute;top:-4px;right:-4px;background:#0e7fb8;color:#fff;font-size:12px;font-weight:900;
+min-width:22px;height:22px;border-radius:99px;display:grid;place-items:center;padding:0 5px;border:2px solid #fff}
+.round-btn:active.ball{transform:scale(.93)}
+.banner{margin-top:14px;width:100%;text-align:left;border-radius:var(--r);padding:16px 18px;color:#fff;position:relative;overflow:hidden;
+background:linear-gradient(115deg,#0e7fb8,#38b6e8 55%,#7fdcff);box-shadow:var(--shadow);border:2px solid #fff}
+.banner::after{content:"☆ ✧ ☆";position:absolute;right:14px;top:8px;font-size:22px;opacity:.75;letter-spacing:.2em}
+.banner.b1{font-size:14px;font-weight:900;letter-spacing:.24em;opacity:.92}
+.banner.b2{font-size:23px;font-weight:900;line-height:1.35;margin-top:2px}
+.banner.b3{font-size:15px;font-weight:700;opacity:.95}
+.big-gacha{display:block;width:100%;margin-top:16px;padding:18px;border-radius:99px;color:#fff;font-size:26px;font-weight:900;letter-spacing:.08em;
+background:linear-gradient(180deg,#6fd8ff,#1fa8e6 55%,#0e7fb8);border:3px solid #fff;
+box-shadow:0 12px 26px rgba(14,127,184,.45),inset 0 2px 0 rgba(255,255,255,.8);transition:transform.08s}
+.big-gacha:active{transform:scale(.97)}
+.progress-card{margin-top:14px;padding:14px 16px}
+.progress-card.row{display:flex;justify-content:space-between;font-weight:900;font-size:17px}
+.progress-card.bar{height:14px;border-radius:99px;background:var(--mist2);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.progress-card.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--sky2),var(--sky));border-radius:99px;transition:width.45s}
+.mini-note{text-align:center;color:var(--sub);font-weight:700;font-size:14px;margin:14px 0 0}
+/* gacha */
+.modes{display:grid;gap:10px;margin-top:6px}
+.mode{width:100%;text-align:left;background:rgba(255,255,255,.92);border:3px solid var(--line);border-radius:20px;padding:12px 16px;
+display:flex;align-items:center;gap:12px;box-shadow:0 6px 16px rgba(14,127,184,.12)}
+.mode.mt{font-size:19px;font-weight:900}
+.mode.md{font-size:14px;color:var(--sub);font-weight:700}
+.mode.cnt{margin-left:auto;flex:0 0 auto;background:var(--mist);color:var(--deep);font-weight:900;border-radius:99px;padding:4px 12px;font-size:14px}
+.mode.sel{border-color:var(--sky);background:linear-gradient(180deg,#fff,var(--mist));box-shadow:0 8px 20px rgba(56,182,232,.35)}
+.machine{margin:18px auto 4px;width:min(320px,88vw)}
+.dome{height:190px;border-radius:160px 160px 26px 26px;position:relative;overflow:hidden;
+background:linear-gradient(180deg,rgba(255,255,255,.75),rgba(190,238,255,.45));
+border:4px solid #fff;box-shadow:inset 0 -18px 30px rgba(56,182,232,.25),var(--shadow)}
+.dome::before{content:"";position:absolute;left:26px;top:16px;width:44px;height:110px;border-radius:99px;
+background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,0));transform:rotate(14deg);z-index:2}
+.capsule{position:absolute;width:52px;height:34px;border-radius:99px;border:2px solid rgba(255,255,255,.9);overflow:hidden;box-shadow:0 3px 8px rgba(14,127,184,.25)}
+.capsule::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 48%,rgba(255,255,255,.85) 48% 52%,transparent 52%)}
+.mbody{background:linear-gradient(180deg,#54c6f2,#1593d4);border:4px solid #fff;border-top:none;border-radius:0 0 30px 30px;
+padding:14px 16px 18px;text-align:center;color:#fff;box-shadow:var(--shadow)}
+.mbody.mttl{font-weight:900;font-size:20px;letter-spacing:.1em;text-shadow:0 2px 6px rgba(0,80,120,.4)}
+.knob{width:104px;height:104px;border-radius:50%;margin:10px auto 4px;display:grid;place-items:center;color:var(--deep);
+font-weight:900;font-size:17px;line-height:1.25;position:relative;
+background:radial-gradient(circle at 34% 28%,#fff,#c9f2ff 55%,#8fe0ff);border:4px solid #fff;
+box-shadow:0 10px 22px rgba(0,90,140,.4),inset 0 -8px 14px rgba(56,182,232,.35);transition:transform.35s ease}
+.knob::before,.knob::after{content:"☆";position:absolute;color:var(--sky);font-size:18px}
+.knob::before{top:8px}.knob::after{bottom:8px}
+.knob.spin{transform:rotate(300deg)}
+.mbody.hint{font-weight:800;font-size:15px;opacity:.95}
+.slot{margin:10px auto 0;width:150px;height:26px;border-radius:8px;background:rgba(0,70,110,.35);border:2px solid rgba(255,255,255,.7)}
+/* dex / lists */
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 12px}
+.chip{padding:8px 16px;border-radius:99px;background:#fff;border:2px solid var(--line);font-weight:900;font-size:16px;color:var(--sub)}
+.chip.sel{background:linear-gradient(180deg,#6fd8ff,#1593d4);color:#fff;border-color:#fff;box-shadow:0 6px 14px rgba(56,182,232,.4)}
+.search{width:100%;padding:13px 16px;border-radius:99px;border:2px solid var(--line);background:#fff;font-size:17px;outline:none;margin-bottom:12px}
+.search:focus{border-color:var(--sky)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mini{background:#fff;border:2px solid #fff;border-radius:20px;overflow:hidden;box-shadow:0 8px 18px rgba(14,127,184,.16);text-align:left;width:100%}
+.mini.ph{aspect-ratio:1/1;position:relative;background:var(--mist2)}
+.mini.ph img{width:100%;height:100%;object-fit:cover}
+.mini.locked.ph img{filter:saturate(.25) brightness(1.12)}
+.mini.mi{padding:9px 11px 11px}
+.mini.cat{font-size:13px;font-weight:900;color:var(--sky)}
+.mini.ttl{font-weight:900;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.mini.got{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.94);color:var(--deep);font-size:12px;font-weight:900;
+padding:3px 9px;border-radius:99px}
+.placeholder{width:100%;height:100%;display:grid;place-items:center;text-align:center;color:#fff;position:relative;overflow:hidden;
+background:linear-gradient(150deg,#8fe0ff,#38b6e8 55%,#0e7fb8)}
+.placeholder.star{font-size:64px;line-height:1;text-shadow:0 4px 16px rgba(255,255,255,.8)}
+.placeholder.psub{font-weight:900;font-size:16px;letter-spacing:.12em;margin-top:4px;padding:0 10px}
+.placeholder i{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.8);
+background:radial-gradient(circle at 32% 30%,rgba(255,255,255,.95),rgba(255,255,255,.1) 55%)}
+.empty{text-align:center;color:var(--sub);font-weight:800;padding:34px 16px}
+.list-item{width:100%;text-align:left;background:rgba(255,255,255,.94);border:2px solid #fff;border-radius:20px;
+padding:13px 15px;margin-bottom:10px;box-shadow:0 8px 18px rgba(14,127,184,.14)}
+.list-item.lt{font-weight:900;font-size:17px;line-height:1.4;overflow-wrap:anywhere}
+.list-item.lm{color:var(--sub);font-size:14px;font-weight:700;margin-top:2px}
+.del-btn{color:#e04a7a;font-weight:900;padding:6px 10px}
+/* bottom nav */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-top:2px solid #fff;box-shadow:0 -8px 24px rgba(14,127,184,.18)}
+nav.inner{max-width:480px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tab{padding:7px 2px 5px;border-radius:16px;font-size:14px;font-weight:900;color:var(--sub);text-align:center}
+.tab.ic{display:block;font-size:22px;line-height:1.15}
+.tab.sel{background:linear-gradient(180deg,#8fe0ff,#38b6e8);color:#fff;box-shadow:0 6px 14px rgba(56,182,232,.45)}
+/* overlays */
+.overlay{position:fixed;inset:0;z-index:60;display:none;background:linear-gradient(180deg,#aee9ff,#e8faff 60%,#c9f2ff);overflow-y:auto}
+.overlay.open{display:block}
+.overlay.wrap{max-width:480px;margin:0 auto;padding:18px 16px calc(30px + env(safe-area-inset-bottom));min-height:100dvh;display:flex;flex-direction:column}
+.ov-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ov-title{font-size:24px;font-weight:900;color:var(--deep)}
+.skip{font-weight:900;color:var(--deep);background:#fff;border:2px solid var(--line);border-radius:99px;padding:8px 16px}
+.pack-zone{flex:1;display:grid;place-items:center;padding:16px 0}
+.pack{width:min(300px,82vw);aspect-ratio:3/4.1;border-radius:26px;position:relative;overflow:hidden;touch-action:none;user-select:none;
+background:linear-gradient(160deg,#bff1ff,#38b6e8 45%,#0e7fb8);border:4px solid #fff;
+box-shadow:0 24px 48px rgba(14,127,184,.45);color:#fff;text-align:center}
+.pack.seal{position:absolute;left:0;right:0;top:0;height:64px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.35) 0 10px,rgba(255,255,255,.12) 10px 20px);
+border-bottom:3px dashed rgba(255,255,255,.85);transition:transform.12s linear}
+.pack.cutline{position:absolute;top:0;left:0;height:64px;width:0;background:rgba(255,255,255,.55);border-right:4px solid #fff}
+.pack.p-logo{margin-top:104px;font-size:34px;font-weight:900;letter-spacing:.06em;line-height:1.25;text-shadow:0 3px 12px rgba(0,80,120,.45)}
+.pack.p-sub{font-weight:900;letter-spacing:.3em;font-size:15px;opacity:.95;margin-top:6px}
+.pack.p-star{font-size:72px;line-height:1.2;text-shadow:0 6px 22px rgba(255,255,255,.85)}
+.pack.p-mode{font-weight:900;font-size:18px;background:rgba(255,255,255,.22);display:inline-block;padding:5px 18px;border-radius:99px}
+.pack-guide{text-align:center;font-weight:900;font-size:19px;color:var(--deep)}
+.pack-guide small{display:block;color:var(--sub);font-size:15px;margin-top:2px}
+.cutbar{height:14px;border-radius:99px;background:#fff;border:2px solid var(--line);overflow:hidden;margin:12px 6px 0}
+.cutbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--sky2),var(--sky))}
+.btn{display:block;width:100%;padding:15px;border-radius:99px;font-size:19px;font-weight:900;text-align:center;margin-top:12px}
+.btn-main{color:#fff;background:linear-gradient(180deg,#6fd8ff,#1593d4);border:3px solid #fff;box-shadow:0 10px 22px rgba(56,182,232,.45)}
+.btn-sub{background:#fff;color:var(--deep);border:2px solid var(--line)}
+.btn:active{transform:scale(.98)}
+/* reveal card */
+.reveal-zone{flex:1;display:grid;place-items:center;padding:14px 0}
+.bigcard{width:min(330px,88vw);background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 24px 48px rgba(14,127,184,.4);
+border:5px solid #bfeaff;animation:pop.32s ease;text-align:left}
+@keyframes pop{from{opacity:0;transform:scale(.86) translateY(18px)}to{opacity:1;transform:none}}
+.bigcard.sr{border-color:var(--gold);box-shadow:0 24px 48px rgba(255,201,77,.55)}
+.bigcard.ssr{border:5px solid transparent;
+background:linear-gradient(#fff,#fff) padding-box,linear-gradient(135deg,#ff8fb5,#ffc94d,#8fe0ff,#b79cff,#ff8fb5) border-box;
+box-shadow:0 24px 54px rgba(183,156,255,.6)}
+.bigcard.ph{aspect-ratio:1/1;background:var(--mist2);position:relative}
+.bigcard.ph img{width:100%;height:100%;object-fit:cover}
+.bigcard.bi{padding:14px 18px 18px}
+.rarity{font-size:26px;font-weight:900;letter-spacing:.1em}
+.rarity.r{color:var(--sky)}.rarity.sr{color:#e8a400}.rarity.ssr{color:#b06ee8}
+.bigcard.cat{font-weight:900;color:var(--sub);font-size:15px}
+.bigcard.ttl{font-size:25px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
+.bigcard.desc{color:var(--sub);font-weight:700}
+.reveal-count{text-align:center;font-weight:900;color:var(--deep);font-size:17px}
+/* result */
+.res-item{display:flex;gap:12px;background:#fff;border:2px solid #fff;border-radius:20px;padding:10px;margin-bottom:10px;box-shadow:0 8px 18px rgba(14,127,184,.15);align-items:center}
+.res-item.thumb{width:72px;height:72px;flex:0 0 72px;border-radius:14px;overflow:hidden;background:var(--mist2)}
+.res-item.thumb img{width:100%;height:100%;object-fit:cover}
+.res-item.thumb.placeholder.star{font-size:30px}
+.res-item.thumb.placeholder.psub{display:none}
+.res-item.rm{flex:1;min-width:0}
+.res-item.rc{font-size:13px;font-weight:900;color:var(--sky)}
+.res-item.rt{font-weight:900;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.res-item.rl{color:var(--sub);font-size:14px;font-weight:700}
+.small-btn{background:var(--mist);color:var(--deep);font-weight:900;border-radius:99px;padding:8px 14px;font-size:15px;white-space:nowrap}
+.small-btn:active{transform:scale(.95)}
+.panel{background:rgba(255,255,255,.94);border:2px solid #fff;border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-top:14px}
+.panel h3{margin:0 0 8px;font-size:20px;color:var(--deep)}
+.panel p{margin:0 0 10px;color:var(--sub);font-weight:700;font-size:15px}
+textarea.look{width:100%;min-height:92px;border:2px dashed var(--sky);border-radius:16px;padding:12px;background:var(--mist);font-size:16px;resize:vertical;outline:none}
+.preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4fcff;border:2px solid var(--line);border-radius:16px;padding:12px;font-size:15px;max-height:240px;overflow-y:auto}
+.btn-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn-row.btn{margin-top:12px;font-size:17px;padding:13px 6px}
+/* modal + toast */
+.modal{position:fixed;inset:0;z-index:80;display:none;background:rgba(10,70,105,.45);backdrop-filter:blur(3px)}
+.modal.open{display:block}
+.sheet{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:min(480px,100vw);max-height:92dvh;overflow-y:auto;
+background:#fff;border-radius:28px 28px 0 0;padding:16px 18px calc(22px + env(safe-area-inset-bottom));animation:up.22s ease}
+@keyframes up{from{transform:translate(-50%,40px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.sheet.ph{aspect-ratio:16/10;border-radius:18px;overflow:hidden;background:var(--mist2);margin-bottom:12px}
+.sheet.ph img{width:100%;height:100%;object-fit:cover}
+.sheet.cat{font-weight:900;color:var(--sky);font-size:15px}
+.sheet.ttl{font-size:25px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
+.sheet.desc{color:var(--sub);font-weight:700;margin:2px 0 8px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tagchip{background:var(--mist);color:var(--deep);font-weight:800;font-size:13px;border-radius:99px;padding:3px 11px}
+.prompt-box{white-space:pre-wrap;overflow-wrap:anywhere;background:#f4fcff;border:2px solid var(--line);border-radius:16px;padding:12px;font-size:15px;margin-bottom:10px}
+.prompt-box b{display:block;color:var(--deep);margin-bottom:4px}
+.close-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.94);
+font-size:20px;font-weight:900;color:var(--deep);box-shadow:0 4px 12px rgba(14,127,184,.3);z-index:2}
+#toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translate(-50%,16px);z-index:100;
+background:var(--deep);color:#fff;font-weight:900;padding:12px 22px;border-radius:99px;opacity:0;pointer-events:none;transition:.22s;
+box-shadow:0 12px 26px rgba(14,127,184,.45);max-width:92vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+footer{text-align:center;color:var(--sub);font-weight:700;font-size:14px;margin-top:26px}
+@media (max-width:360px){.logo.en{font-size:25px}.st-nums{font-size:13px}.big-gacha{font-size:23px}}
+</style>
+</head>
+<body>
+<div class="bubbles" id="bubbles" aria-hidden="true"></div>
+<div id="app">
+<header>
+<div class="logo">
+<div class="en">SODA PROMPT GACHA</div>
+<div class="jp">☆ 水色プロンプトガチャ ☆</div>
+</div>
+<div class="status">
+<div class="avatar">✧</div>
+<div class="st-main">
+<div class="st-row"><span class="rank" id="stRank">RANK 1</span><span class="player">あなた</span></div>
+<div class="expbar"><i id="stExpBar"></i></div>
+<div class="exptext" id="stExpText">EXP 0 / 100</div>
+</div>
+<div class="st-nums">
+<span class="h">ハート 6/6</span>
+<span class="d">ダイヤ <span id="stDia">0</span></span>
+<span class="c">コイン <span id="stCoin">0</span></span>
+</div>
+</div>
+</header>
+<main>
+<!-- HOME -->
+<section class="view active" id="view-home">
+<div class="card pickup" id="pickupCard"></div>
+<div class="side-btns">
+<button class="round-btn" id="btnNotice"><span class="ball">✉<span class="badge">1</span></span>お知らせ</button>
+<button class="round-btn" id="btnGoFav"><span class="ball">☆<span class="badge" id="favBadge" hidden>0</span></span>お気に入り</button>
+<button class="round-btn" id="btnGoDex"><span class="ball">✧</span>ずかん</button>
+<button class="round-btn" id="btnGoHist"><span class="ball">↺</span>履歴</button>
+</div>
+<button class="banner" id="eventBanner">
+<div class="b1">PICK UP EVENT ☆ 開催中</div>
+<div class="b2">ソーダパック「衣装＋構図」</div>
+<div class="b3">衣装カードと構図カードを1枚ずつ引いて合体プロンプトを作ろう</div>
+</button>
+<button class="big-gacha" id="btnHomeGacha">☆ ガチャを引く ☆</button>
+<div class="card progress-card">
+<div class="row"><span>コレクション</span><span id="colCount">0 / 160</span></div>
+<div class="bar"><i id="colBar"></i></div>
+</div>
+<p class="mini-note">全160枚（衣装50・構図20・背景50・二人20・その他20）</p>
+</section>
+<!-- GACHA -->
+<section class="view" id="view-gacha">
+<h2 class="sec"><small>GACHA</small>☆ ソーダガチャ ☆</h2>
+<div class="modes" id="modeList"></div>
+<div class="machine">
+<div class="dome" id="dome"></div>
+<div class="mbody">
+<div class="mttl">SODA CAPSULE</div>
+<button class="knob" id="knobBtn">ノブを<br>回す</button>
+<div class="hint">ノブをタップですぐパックが出るよ ☆</div>
+<div class="slot"></div>
+</div>
+</div>
+<p class="mini-note">引くたびにEXPとコインが増えるよ。SSRが出たらダイヤももらえる ☆</p>
+</section>
+<!-- DEX -->
+<section class="view" id="view-dex">
+<h2 class="sec"><small>COLLECTION</small>☆ カードずかん ☆</h2>
+<input class="search" id="dexSearch" type="search" placeholder="タイトル・タグ・コードで検索">
+<div class="chips" id="dexChips"></div>
+<div class="grid" id="dexGrid"></div>
+<div class="empty" id="dexEmpty" hidden>見つからなかったよ。検索ワードを変えてみてね ☆</div>
+</section>
+<!-- FAV -->
+<section class="view" id="view-fav">
+<h2 class="sec"><small>FAVORITES</small>☆ お気に入り ☆</h2>
+<h3 style="color:var(--deep);margin:6px 2px 10px">保存した合体セット</h3>
+<div id="favSets"></div>
+<h3 style="color:var(--deep);margin:18px 2px 10px">お気に入りカード</h3>
+<div class="grid" id="favGrid"></div>
+<div class="empty" id="favEmpty" hidden>まだお気に入りがないよ。カード詳細の ☆ ボタンで追加できるよ</div>
+</section>
+<!-- HISTORY -->
+<section class="view" id="view-history">
+<h2 class="sec"><small>HISTORY</small>☆ ガチャ履歴 ☆</h2>
+<div id="histList"></div>
+<div class="empty" id="histEmpty" hidden>まだ引いてないよ。ガチャタブから引いてみてね ☆</div>
+</section>
+</main>
+<footer>SODA PROMPT GACHA ☆ 作者：ぱんだ<br>データはこの端末のブラウザに保存されます</footer>
+</div>
+<nav>
+<div class="inner">
+<button class="tab sel" data-view="home"><span class="ic">⌂</span>ホーム</button>
+<button class="tab" data-view="gacha"><span class="ic">☆</span>ガチャ</button>
+<button class="tab" data-view="dex"><span class="ic">✧</span>ずかん</button>
+<button class="tab" data-view="fav"><span class="ic">♡</span>お気に入り</button>
+<button class="tab" data-view="history"><span class="ic">↺</span>履歴</button>
+</div>
+</nav>
+<!-- PACK -->
+<div class="overlay" id="packOverlay">
+<div class="wrap">
+<div class="ov-head"><div class="ov-title">☆ パック開封 ☆</div><button class="skip" id="packSkip">スキップ ≫</button></div>
+<div class="pack-zone">
+<div class="pack" id="packEl">
+<div class="seal" id="packSeal"></div>
+<div class="cutline" id="packCut"></div>
+<div class="p-logo">SODA<br>PROMPT<br>PACK</div>
+<div class="p-sub">☆ ✧ ☆ ✧ ☆</div>
+<div class="p-star">☆</div>
+<div class="p-mode" id="packMode">衣装＋構図</div>
+</div>
+</div>
+<div class="pack-guide">← 指で横にスライドして切る →<small>パックの上をなぞると切り口が進むよ</small></div>
+<div class="cutbar"><i id="cutBarFill"></i></div>
+<button class="btn btn-sub" id="packTapOpen">タップで開ける</button>
+</div>
+</div>
+<!-- REVEAL -->
+<div class="overlay" id="revealOverlay">
+<div class="wrap">
+<div class="ov-head"><div class="ov-title">☆ カード登場 ☆</div><button class="skip" id="revealSkip">スキップ ≫</button></div>
+<div class="reveal-zone"><div id="revealCard"></div></div>
+<div class="reveal-count" id="revealCount"></div>
+<button class="btn btn-sub" id="revealDetail">詳細を見る</button>
+<button class="btn btn-main" id="revealNext">タップで次のカードへ ▶</button>
+</div>
+</div>
+<!-- RESULT -->
+<div class="overlay" id="resultOverlay">
+<div class="wrap">
+<div class="ov-head"><div class="ov-title">☆ ガチャ結果 ☆</div><button class="skip" id="resultClose">閉じる</button></div>
+<div id="resultList" style="margin-top:14px"></div>
+<div class="panel">
+<h3>☆ キャラの見た目を貼って合体 ☆</h3>
+<p>自分のキャラの見た目プロンプトを貼ると、完成プロンプトの先頭に入って合体するよ。空のままだと【キャラ容姿】のまま残るよ。</p>
+<textarea class="look" id="lookInput" placeholder="例：long silver hair, red eyes, twin braids..."></textarea>
+<div style="display:flex;justify-content:flex-end;margin-top:6px"><button class="small-btn" id="lookClear">クリア</button></div>
+</div>
+<div class="panel">
+<h3>完成プロンプト</h3>
+<div class="preview" id="combinedPreview"></div>
+<div class="btn-row">
+<button class="btn btn-main" id="copyCombined">完成をコピー</button>
+<button class="btn btn-sub" id="copyNegative">ネガティブをコピー</button>
+</div>
+<button class="btn btn-sub" id="saveFavSet">☆ このセットをお気に入りに保存</button>
+</div>
+<button class="btn btn-main" id="againBtn">もう一度引く ☆</button>
+<button class="btn btn-sub" id="resultHome">ホームへ戻る</button>
+</div>
+</div>
+<!-- DETAIL MODAL -->
+<div class="modal" id="detailModal">
+<div class="sheet" id="detailSheet"></div>
+</div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const NEG = {"out": "background, scenery, indoor, outdoor, extra clothes, mismatched shoes, deformed clothing, blurry fabric, low quality, watermark, text, logo", "bg": "people, person, character, face, hands, clothing, animals, deformed architecture, distorted furniture, blurry, low quality, watermark, text, logo", "duo": "extra person, third person, fused bodies, merged limbs, extra arms, extra fingers, deformed hands, blurry, low quality, watermark, text", "cmp": "bad anatomy, extra fingers, deformed hands, blurry, low quality, watermark, text, logo", "etc": "bad anatomy, extra fingers, deformed hands, blurry, low quality, watermark, text, logo"};
+const RAW = [["out", "カジュアル", "C01 白パーカー×ワイドデニム", "定番の休日コーデ", ["パーカー", "デニム", "スニーカー"], "oversized white cotton hoodie, kangaroo pocket, light blue wide-leg denim jeans, white low-top sneakers, small black crossbody bag, relaxed silhouette, plain solid colors"], ["out", "カジュアル", "C02 ボーダーT×カーゴショーツ", "夏の爽やかカジュアル", ["ボーダー", "夏", "サンダル"], "navy and white horizontal striped short-sleeve T-shirt, beige knee-length cargo shorts, brown leather sandals, woven straw tote bag, cotton fabric, casual summer outfit"], ["out", "カジュアル", "C03 チェックシャツ×チノパン", "秋らしい重ね着", ["チェック", "秋", "重ね着"], "red and black plaid flannel shirt worn open, plain white crew-neck T-shirt underneath, khaki straight chino pants, brown suede desert boots, canvas backpack"], ["out", "カジュアル", "C04 黒タートル×グレーワイドパンツ", "大人っぽいシンプルコーデ", ["タートルネック", "ワイドパンツ", "ローファー"], "fitted black ribbed turtleneck sweater, charcoal gray high-waisted wide-leg trousers, black leather loafers, silver wristwatch, minimal accessories, clean silhouette"], ["out", "カジュアル", "C05 デニムジャケット×花柄スカート", "春の定番ミックス", ["デニムジャケット", "花柄", "春"], "light blue cropped denim jacket, white camisole top, navy midi skirt with small white floral print, white canvas sneakers, small round shoulder bag"], ["out", "ストリート", "C06 グラフィックT×バギージーンズ", "王道ストリート", ["グラフィックT", "バギー", "キャップ"], "oversized black graphic T-shirt with abstract white print, baggy faded blue jeans, chunky white sneakers, black baseball cap, silver chain necklace, loose silhouette"], ["out", "ストリート", "C07 ユーティリティベスト×カーゴパンツ", "ポケット多めの実用系", ["ベスト", "カーゴパンツ", "バケットハット"], "olive green utility vest with multiple pockets, black long-sleeve T-shirt, dark gray wide cargo pants, black hiking sneakers, black bucket hat, nylon fabric"], ["out", "ストリート", "C08 スケータースタイル", "フランネル腰巻きがポイント", ["スケーター", "腰巻き", "ビーニー"], "plain white oversized T-shirt, loose black skate pants, red plaid flannel shirt tied around waist, black and white skate shoes, black beanie, canvas belt"], ["out", "ストリート", "C09 Y2Kカジュアル", "2000年代っぽい組み合わせ", ["Y2K", "クロップド", "厚底"], "pink cropped baby T-shirt, low-rise light blue baggy cargo jeans, white platform sneakers, small silver shoulder bag, colorful beaded bracelet, denim and cotton fabrics"], ["out", "ストリート", "C10 ブラックテックウェア", "機能性重視の黒コーデ", ["テックウェア", "黒", "機能的"], "black hooded technical jacket with zipper pockets, black tapered cargo pants with adjustable straps, black trail running shoes, waterproof nylon fabric, matte finish, futuristic but practical streetwear"], ["out", "ガーリー", "C11 レースブラウス×ピンクスカート", "甘い王道ガーリー", ["レース", "ピンク", "リボン"], "white lace blouse with puff sleeves and ribbon collar, pastel pink high-waisted flared midi skirt, white Mary Jane shoes, small pearl earrings, cream handbag"], ["out", "ガーリー", "C12 水色リボンワンピース", "爽やかで可愛い一着", ["ワンピース", "水色", "リボン"], "light blue knee-length dress with white collar, large white ribbon at the waist, puff sleeves, white ankle socks, light brown Mary Jane shoes, cotton fabric"], ["out", "ガーリー", "C13 花柄キャミワンピ×カーディガン", "夏のデートコーデ", ["花柄", "キャミワンピ", "夏"], "white floral camisole midi dress with small pink flowers, cropped cream knit cardigan, beige strappy sandals, woven basket bag, soft chiffon fabric"], ["out", "ガーリー", "C14 チェックプリーツ×白ニット", "制服風ではない私服ガーリー", ["プリーツスカート", "チェック", "ニット"], "fluffy white cropped knit sweater, red and beige plaid pleated mini skirt, white knee-high socks, brown loafers, small red ribbon hair accessory"], ["out", "ガーリー", "C15 サスペンダースカート", "レトロ可愛い組み合わせ", ["サスペンダー", "コーデュロイ", "レトロ"], "cream blouse with frilled collar and long sleeves, brown corduroy suspender skirt, brown ankle boots, small vintage-style leather satchel, warm autumn colors"], ["out", "フェミニン", "C16 サテンブラウス×マーメイドスカート", "上品で女性らしい", ["サテン", "マーメイドスカート", "パンプス"], "ivory satin blouse with draped neckline, dusty rose mermaid midi skirt, nude pointed-toe pumps, gold hoop earrings, small beige clutch bag"], ["out", "フェミニン", "C17 ニットワンピース×ロングブーツ", "冬のフェミニンコーデ", ["ニットワンピース", "ロングブーツ", "冬"], "camel ribbed knit midi dress with long sleeves and fitted waist, dark brown knee-high leather boots, thin brown belt, gold pendant necklace"], ["out", "フェミニン", "C18 トレンチ風ワンピース", "きれいめ春コーデ", ["トレンチ", "シャツワンピース", "春"], "beige trench-style shirt dress with waist belt, double-breasted buttons, rolled sleeves, brown heeled ankle boots, structured tan handbag"], ["out", "フェミニン", "C19 シフォンロングワンピース", "揺れる素材が主役", ["シフォン", "ロングワンピース", "ラベンダー"], "soft lavender chiffon maxi dress with flowing layered skirt, sheer long sleeves, silver strappy heels, small silver clutch, delicate floral embroidery near the hem"], ["out", "韓国系", "C20 クロップドカーディガン×デニム", "韓国カジュアル定番", ["カーディガン", "デニム", "パステル"], "pastel yellow cropped knit cardigan, white ribbed tank top, high-waisted straight blue jeans, white sneakers, small white shoulder bag, clean minimal styling"], ["out", "韓国系", "C21 ブレザー×プリーツミニ", "きれいめ韓国コーデ", ["ブレザー", "プリーツスカート", "ローファー"], "oversized beige blazer, white cropped T-shirt, black pleated mini skirt, white crew socks, black loafers, black mini shoulder bag"], ["out", "韓国系", "C22 パステルニット×Aラインスカート", "柔らかい色合わせ", ["パステル", "ニット", "Aライン"], "mint green oversized knit sweater, cream A-line midi skirt, white ballet flats, pearl hair clip, small quilted white handbag"], ["out", "韓国系", "C23 スウェットベスト重ね着", "レイヤードが主役", ["レイヤード", "ベスト", "シャツ"], "white oversized button-up shirt, gray sleeveless sweatshirt vest, black wide-leg trousers, white chunky sneakers, black baseball cap, relaxed Korean street style"], ["out", "モード", "C24 黒ロングコート", "シンプルで強いシルエット", ["ロングコート", "黒", "チェルシーブーツ"], "long black wool coat with sharp lapels, black turtleneck sweater, black wide-leg tailored trousers, black leather Chelsea boots, silver ring accessories"], ["out", "モード", "C25 白シャツ×レザーパンツ", "白黒のコントラスト", ["白シャツ", "レザーパンツ", "白黒"], "oversized white cotton shirt with rolled sleeves, black faux leather straight pants, black pointed-toe ankle boots, wide black belt with silver buckle"], ["out", "モード", "C26 アシンメトリーニット", "形で見せるモード系", ["アシンメトリー", "ニット", "ロングスカート"], "charcoal gray asymmetric knit top with one long sleeve, black pleated maxi skirt, black platform loafers, silver geometric earrings, matte fabrics"], ["out", "モード", "C27 グレーチェックセットアップ", "都会的なスーツコーデ", ["セットアップ", "チェック", "スーツ"], "gray plaid oversized blazer, matching gray plaid wide-leg trousers, plain black fitted T-shirt, black leather loafers, black structured tote bag"], ["out", "ナチュラル", "C28 リネンシャツ×ワイドパンツ", "自然素材の夏コーデ", ["リネン", "夏", "サンダル"], "natural beige linen shirt with rolled sleeves, off-white wide-leg linen pants, brown leather sandals, woven straw tote bag, relaxed breathable silhouette"], ["out", "ナチュラル", "C29 ベージュニット×コットンスカート", "優しいナチュラル系", ["ベージュ", "ニット", "コットン"], "soft beige loose knit sweater, cream cotton gathered midi skirt, brown flat shoes, small wooden bead necklace, canvas shoulder bag"], ["out", "ナチュラル", "C30 白T×ベージュチノ", "一番使いやすい基本形", ["白T", "チノパン", "シンプル"], "plain white crew-neck cotton T-shirt, beige straight chino pants, white minimal sneakers, brown leather belt, navy canvas tote bag"], ["out", "ナチュラル", "C31 生成りワンピース×麦わら帽子", "田舎の夏みたいな雰囲気", ["ワンピース", "麦わら帽子", "夏"], "off-white cotton maxi dress with short puff sleeves, square neckline, straw sun hat with brown ribbon, brown leather sandals, woven basket bag"], ["out", "スポーティー", "C32 トラックジャケットセット", "ジャージ上下コーデ", ["ジャージ", "トラックジャケット", "スポーツ"], "navy track jacket with white side stripes, matching navy track pants, white running shoes, black sports cap, zip-up front, athletic polyester fabric"], ["out", "スポーティー", "C33 テニスウェア", "白基調の爽やかスポーツ", ["テニス", "白", "プリーツスカート"], "white sleeveless tennis top with navy trim, white pleated tennis skirt, white tennis shoes, white visor cap, small navy wristband"], ["out", "スポーティー", "C34 ヨガ・ジムウェア", "動きやすいフィットネス服", ["ヨガ", "ジム", "レギンス"], "sage green zip-up athletic hoodie, black high-waisted leggings, gray training shoes, black gym duffel bag, stretchy matte fabric"], ["out", "スポーティー", "C35 ランニングウェア", "軽いウィンドブレーカー中心", ["ランニング", "ウィンドブレーカー", "スポーツ"], "bright blue lightweight windbreaker jacket, black running shorts over black compression leggings, neon-accent running shoes, reflective stripes, sporty silhouette"], ["out", "学生服", "C36 紺ブレザー制服", "リボン付きの定番", ["制服", "ブレザー", "リボン"], "navy school blazer with gold buttons, white button-up shirt, red ribbon tie, navy and red plaid pleated skirt, navy knee-high socks, brown loafers, school bag"], ["out", "学生服", "C37 夏セーラー服", "白と紺の夏制服", ["制服", "セーラー服", "夏"], "white sailor school uniform top with navy collar and red neckerchief, navy pleated skirt, white ankle socks, black loafers, navy school bag"], ["out", "学生服", "C38 ニットベスト制服", "シャツとスラックスの組み合わせ", ["制服", "ニットベスト", "ネクタイ"], "white school shirt, gray V-neck knit vest, navy striped necktie, gray straight school trousers, black leather shoes, black school backpack"], ["out", "学生服", "C39 カーディガン制服", "冬のゆるい制服コーデ", ["制服", "カーディガン", "冬"], "cream oversized school cardigan, white shirt, light blue ribbon tie, gray plaid pleated skirt, white loose socks, brown loafers"], ["out", "オフィス", "C40 白ブラウス×黒タイトスカート", "きちんと感のある定番", ["ブラウス", "タイトスカート", "パンプス"], "white button-up blouse with soft collar, black knee-length pencil skirt, black pointed-toe pumps, small black handbag, pearl stud earrings"], ["out", "オフィス", "C41 ネイビースーツ", "フォーマル寄りの仕事服", ["スーツ", "ネイビー", "ネクタイ"], "navy tailored suit jacket, white dress shirt, navy straight suit trousers, black leather dress shoes, dark blue necktie, structured black briefcase"], ["out", "オフィス", "C42 ベージュジャケット×ワイドパンツ", "柔らかいオフィスコーデ", ["ジャケット", "ワイドパンツ", "ベージュ"], "light beige single-button blazer, ivory knit top, cream wide-leg trousers, beige loafers, brown leather tote bag, minimal gold jewelry"], ["out", "オフィス", "C43 ストライプシャツ×黒スラックス", "清潔感のある仕事服", ["ストライプシャツ", "スラックス", "オフィス"], "light blue and white vertical striped shirt, black tapered slacks, black belt, black leather loafers, silver wristwatch, sleeves neatly rolled to the elbows"], ["out", "フォーマル", "C44 黒ロングドレス", "大人のフォーマルドレス", ["ドレス", "黒", "イブニング"], "elegant black floor-length evening dress, fitted bodice, flowing chiffon skirt, thin shoulder straps, black strappy heels, silver clutch bag, diamond-style earrings"], ["out", "フォーマル", "C45 赤カクテルドレス", "パーティー向けの華やかさ", ["ドレス", "赤", "パーティー"], "deep red knee-length cocktail dress, sweetheart neckline, fitted waist, flared satin skirt, gold strappy heels, small gold clutch bag"], ["out", "フォーマル", "C46 黒タキシード", "正装の基本形", ["タキシード", "正装", "蝶ネクタイ"], "black tuxedo jacket with satin lapels, white dress shirt, black bow tie, black tailored trousers, black patent leather dress shoes, white pocket square"], ["out", "フォーマル", "C47 シャンパンゴールドドレス", "光沢のあるパーティードレス", ["ドレス", "ゴールド", "サテン"], "champagne gold satin midi dress, draped cowl neckline, thigh-high side slit, gold heeled sandals, pearl earrings, small ivory clutch bag"], ["out", "和服・季節", "C48 桜柄の浴衣", "夏祭りの定番", ["浴衣", "桜", "夏祭り"], "white cotton yukata with pink cherry blossom pattern, deep pink obi sash tied in a large bow, wooden geta sandals, small drawstring kinchaku bag, traditional Japanese summer clothing"], ["out", "和服・季節", "C49 訪問着", "上品な和装", ["着物", "訪問着", "和装"], "pale blue formal kimono with delicate white floral patterns, gold and silver obi sash, white tabi socks, formal zori sandals, small embroidered handbag"], ["out", "和服・季節", "C50 冬ダウンコートコーデ", "防寒重視の冬服", ["ダウンコート", "冬", "マフラー"], "long black padded down coat with hood, red knit scarf, black knit gloves, dark blue skinny jeans, brown winter boots with fur trim, warm winter outfit"], ["bg", "家の中", "B01 朝の寝室", "日差しが入る日常の部屋", ["寝室", "朝", "室内"], "cozy bedroom in the morning, unmade bed with white bedding, wooden desk and chair, bookshelf, houseplant by the window, soft sunlight through sheer curtains, warm natural colors, no people"], ["bg", "家の中", "B02 夜のリビング", "ランプ明かりのくつろぎ空間", ["リビング", "夜", "室内"], "comfortable living room at night, gray fabric sofa, wooden coffee table, television on a low cabinet, floor lamp with warm light, rug and cushions, dark blue evening window, no people"], ["bg", "家の中", "B03 明るいキッチン", "朝食前の清潔な台所", ["キッチン", "朝", "室内"], "bright modern kitchen, white cabinets, wooden countertop, stainless steel sink, refrigerator, small dining table with two chairs, morning sunlight, potted herbs on the windowsill, no people"], ["bg", "家の中", "B04 和室", "畳と障子の静かな部屋", ["和室", "畳", "日本"], "traditional Japanese tatami room, low wooden table, floor cushions, tokonoma alcove with hanging scroll, shoji screens, soft afternoon light, garden visible through open sliding doors, no people"], ["bg", "家の中", "B05 雨の日のベランダ", "洗濯物と雨音の日常", ["ベランダ", "雨", "日常"], "small apartment balcony on a rainy day, laundry hanging under the roof, potted plants, wet railing, gray city view in the background, soft diffused light, no people"], ["bg", "カフェ・飲食店", "B06 おしゃれカフェ", "木と白の明るい店内", ["カフェ", "昼", "店内"], "stylish cafe interior, wooden tables and chairs, white walls, pendant lights, counter with espresso machine, large windows, green plants, warm afternoon sunlight, no people"], ["bg", "カフェ・飲食店", "B07 レトロ喫茶店", "昭和っぽい落ち着いた空間", ["喫茶店", "レトロ", "店内"], "retro Japanese kissaten coffee shop, dark wood furniture, red velvet chairs, stained glass lamps, old menu board, brick walls, warm dim lighting, nostalgic atmosphere, no people"], ["bg", "カフェ・飲食店", "B08 ファミリーレストラン", "日常的な明るい店内", ["レストラン", "店内", "日常"], "family restaurant interior, booth seats with green cushions, light wood tables, drink bar counter, large windows, bright ceiling lights, clean casual atmosphere, no people"], ["bg", "カフェ・飲食店", "B09 パン屋", "焼きたてパンが並ぶ店", ["パン屋", "朝", "店内"], "small bakery interior, wooden shelves filled with bread and pastries, glass display counter, chalkboard menu, warm morning light, cream and brown color palette, no people"], ["bg", "カフェ・飲食店", "B10 ラーメン屋", "カウンター中心の店内", ["ラーメン屋", "夜", "店内"], "small ramen restaurant interior, long wooden counter with round stools, steam rising from the kitchen, red paper lanterns, menu tickets on the wall, warm evening lighting, no people"], ["bg", "学校", "B11 放課後の教室", "夕日の入る教室", ["教室", "放課後", "夕日"], "empty school classroom after school, rows of desks and chairs, green blackboard, large windows, orange sunset light, curtains moving slightly, school bags on desks, no people"], ["bg", "学校", "B12 学校の図書室", "静かな本棚の空間", ["図書室", "学校", "本棚"], "school library interior, tall wooden bookshelves, long reading tables, green desk lamps, large windows with soft daylight, quiet calm atmosphere, no people"], ["bg", "学校", "B13 体育館", "広い屋内スポーツ空間", ["体育館", "学校", "屋内"], "school gymnasium interior, polished wooden floor with court lines, basketball hoops, folded bleachers, high windows, bright daylight, spacious empty hall, no people"], ["bg", "学校", "B14 学校の廊下", "窓とロッカーが並ぶ", ["廊下", "学校", "夕方"], "school hallway, rows of lockers, classroom doors, bulletin board with notices, large windows on one side, afternoon sunlight and long shadows, no people"], ["bg", "学校", "B15 理科室", "実験台と器具の部屋", ["理科室", "学校", "実験"], "school science laboratory, black experiment tables, sinks and faucets, glass flasks and microscopes on shelves, periodic table poster, cool fluorescent lighting, no people"], ["bg", "街・買い物", "B16 商店街", "昼の活気ある通り", ["商店街", "昼", "街"], "Japanese shopping street in daytime, small local shops with colorful awnings, bicycles parked along the street, vending machines, clear blue sky, bright sunlight, no people"], ["bg", "街・買い物", "B17 夜の繁華街", "ネオンと濡れた路面", ["繁華街", "夜", "ネオン"], "busy city entertainment district at night, neon signs, illuminated shop windows, wet pavement reflecting colorful lights, tall buildings, light rain, cinematic atmosphere, no people"], ["bg", "街・買い物", "B18 住宅街の夕方", "家々と電柱の日常風景", ["住宅街", "夕方", "日常"], "quiet Japanese residential street at sunset, detached houses, utility poles and wires, parked bicycles, orange sky, long shadows, peaceful neighborhood atmosphere, no people"], ["bg", "街・買い物", "B19 コンビニ前", "夜の明るいコンビニ", ["コンビニ", "夜", "街"], "convenience store exterior at night, bright glass windows, automatic doors, bicycle parking, vending machine beside the entrance, dark street, strong white fluorescent light, no people"], ["bg", "街・買い物", "B20 ショッピングモール", "吹き抜けのある商業施設", ["ショッピングモール", "屋内", "買い物"], "modern shopping mall interior, multi-level atrium, glass railings, escalators, clothing store windows, bright ceiling lights, polished floors, no people"], ["bg", "自然", "B21 春の公園", "桜とベンチのある公園", ["公園", "桜", "春"], "spring park with cherry blossom trees, wooden benches, paved walking path, green lawn, falling pink petals, clear blue sky, soft morning light, no people"], ["bg", "自然", "B22 夏の海辺", "砂浜と青い海", ["海", "夏", "砂浜"], "sandy beach in summer, turquoise ocean, gentle waves, beach umbrellas, distant lighthouse, white clouds, bright midday sunlight, no people"], ["bg", "自然", "B23 花畑", "色とりどりの花の丘", ["花畑", "春", "丘"], "wide flower field on a gentle hill, rows of colorful tulips, windmill in the distance, blue sky with white clouds, bright spring sunlight, no people"], ["bg", "自然", "B24 川沿いの土手", "草原と橋のある風景", ["川", "土手", "夕方"], "grassy riverbank in late afternoon, calm wide river, steel bridge in the distance, bicycle path, golden sunset light, peaceful rural atmosphere, no people"], ["bg", "自然", "B25 森の小道", "木漏れ日の森林", ["森", "小道", "朝"], "forest path surrounded by tall green trees, sunlight filtering through leaves, moss-covered stones, small wooden signpost, fresh morning atmosphere, no people"], ["bg", "駅・乗り物", "B26 駅のホーム", "電車待ちの日常", ["駅", "ホーム", "朝"], "Japanese train station platform, yellow tactile paving, benches, vending machine, station signs, overhead wires, clear morning sky, empty platform, no people"], ["bg", "駅・乗り物", "B27 電車の車内", "空席の並ぶ車両", ["電車", "車内", "昼"], "empty Japanese train interior, rows of blue fabric seats, hanging straps, advertisements above windows, sunlight streaming through windows, clean bright atmosphere, no people"], ["bg", "駅・乗り物", "B28 バス停", "雨上がりのバス停", ["バス停", "雨上がり", "街"], "bus stop on a quiet street after rain, glass shelter, bench, route sign, wet pavement, puddles reflecting the sky, soft cloudy light, no people"], ["bg", "駅・乗り物", "B29 空港ターミナル", "大きな窓と出発ロビー", ["空港", "昼", "旅行"], "modern airport terminal interior, huge glass windows, rows of seats, departure boards, polished floor, airplanes visible outside, bright daylight, no people"], ["bg", "駅・乗り物", "B30 地下鉄の駅", "タイルと蛍光灯の地下空間", ["地下鉄", "駅", "屋内"], "underground subway station, tiled walls, platform screen doors, benches, route maps, fluorescent lighting, clean urban atmosphere, empty platform, no people"], ["bg", "ホテル・旅館", "B31 ホテルの客室", "高層階の夜景付き", ["ホテル", "夜景", "客室"], "luxury hotel room at night, large bed with white linens, bedside lamps, desk and armchair, floor-to-ceiling window with city night view, warm elegant lighting, no people"], ["bg", "ホテル・旅館", "B32 旅館の和室", "温泉旅館の落ち着いた部屋", ["旅館", "和室", "夕方"], "Japanese ryokan room, tatami floor, futon bedding, low table with tea set, shoji windows, small private garden outside, soft evening light, no people"], ["bg", "ホテル・旅館", "B33 露天風呂", "湯気と岩の温泉", ["温泉", "露天風呂", "朝"], "outdoor Japanese onsen hot spring, natural rock bath, rising steam, bamboo fence, maple trees, soft morning mist, tranquil atmosphere, no people"], ["bg", "ホテル・旅館", "B34 ホテルのロビー", "大理石とシャンデリア", ["ホテル", "ロビー", "夜"], "grand hotel lobby, marble floor, large chandelier, elegant sofas, reception desk, tall pillars, warm golden lighting, luxurious atmosphere, no people"], ["bg", "公共施設", "B35 オフィス", "デスクが並ぶ仕事場", ["オフィス", "昼", "仕事"], "modern office interior, rows of desks with computers, office chairs, whiteboards, large windows with city view, bright daytime lighting, clean professional atmosphere, no people"], ["bg", "公共施設", "B36 病院の待合室", "白く清潔な空間", ["病院", "待合室", "屋内"], "hospital waiting room, rows of blue chairs, reception counter, wall clock, large windows, white walls, soft fluorescent lighting, clean calm atmosphere, no people"], ["bg", "公共施設", "B37 公立図書館", "高い本棚と閲覧席", ["図書館", "本棚", "夕方"], "public library interior, tall bookshelves, long wooden reading tables, desk lamps, large arched windows, warm afternoon light, quiet atmosphere, no people"], ["bg", "公共施設", "B38 美術館", "白壁と絵画の展示室", ["美術館", "絵画", "屋内"], "art museum gallery, white walls with framed paintings, wooden bench in the center, skylight ceiling, polished floor, soft even lighting, no people"], ["bg", "公共施設", "B39 郵便局", "カウンターのある日常施設", ["郵便局", "日常", "屋内"], "small Japanese post office interior, service counters, red post box near the entrance, waiting chairs, posters on the wall, bright fluorescent lighting, no people"], ["bg", "街並み", "B40 田舎の田園風景", "田んぼと山の風景", ["田舎", "田んぼ", "夏"], "Japanese countryside landscape, green rice fields, narrow farm road, traditional houses, mountains in the distance, blue summer sky with white clouds, no people"], ["bg", "街並み", "B41 京都の古い町並み", "木造家屋が並ぶ通り", ["京都", "町並み", "夕方"], "old Kyoto street, traditional wooden machiya houses, stone-paved road, paper lanterns, tiled roofs, soft evening light, historic atmosphere, no people"], ["bg", "街並み", "B42 沖縄の街並み", "白い建物と青空", ["沖縄", "夏", "街並み"], "Okinawan street in summer, white concrete houses with red tile roofs, hibiscus flowers, stone walls, bright blue sky, strong sunlight, tropical atmosphere, no people"], ["bg", "街並み", "B43 パリのカフェ通り", "石造りの建物とテラス席", ["パリ", "カフェ", "海外"], "Parisian street with outdoor cafe tables, stone buildings with balconies, striped awnings, cobblestone road, warm afternoon light, romantic European atmosphere, no people"], ["bg", "街並み", "B44 ニューヨークの街角", "高層ビルと黄色いタクシー", ["ニューヨーク", "街角", "海外"], "New York City street corner, tall brick and glass buildings, yellow taxis, traffic lights, crosswalks, steam rising from a manhole, late afternoon light, no people"], ["bg", "街並み", "B45 ロンドンの住宅街", "レンガ造りの家並み", ["ロンドン", "住宅街", "海外"], "London residential street, red brick townhouses, black iron fences, red telephone box, overcast sky, wet pavement, calm British atmosphere, no people"], ["bg", "日常・季節", "B46 スーパーマーケット", "商品棚が並ぶ店内", ["スーパー", "店内", "日常"], "supermarket interior, aisles of colorful packaged food, fresh vegetable section, refrigerated shelves, bright ceiling lights, clean polished floor, no people"], ["bg", "日常・季節", "B47 本屋", "新刊棚のある書店", ["本屋", "店内", "本棚"], "bookstore interior, wooden shelves filled with books, display table with new releases, reading corner with armchairs, warm lighting, cozy atmosphere, no people"], ["bg", "日常・季節", "B48 コインランドリー", "洗濯機が並ぶ夜の店", ["コインランドリー", "夜", "日常"], "coin laundry interior at night, rows of white washing machines and dryers, plastic chairs, bright fluorescent lights, large glass windows showing dark street, no people"], ["bg", "日常・季節", "B49 屋上", "夕焼けとフェンスのある屋上", ["屋上", "夕焼け", "学校"], "school rooftop at sunset, chain-link fence, water tank, concrete floor, orange and purple sky, city skyline in the distance, nostalgic atmosphere, no people"], ["bg", "日常・季節", "B50 夏祭りの屋台通り", "提灯と屋台の夜", ["夏祭り", "屋台", "夜"], "Japanese summer festival street at night, rows of food stalls, red paper lanterns, string lights, shrine gate in the distance, warm festive lighting, no people"], ["duo", "関係性", "D01 背中合わせ", "信頼と対比の定番", ["背中合わせ", "対比", "定番"], "two characters standing back to back, arms crossed, heads turned in opposite directions, contrasting expressions, balanced symmetrical composition, upper body shot"], ["duo", "関係性", "D02 見つめ合う", "距離の近い視線", ["見つめ合う", "接近", "視線"], "two characters face to face at very close distance, foreheads almost touching, intense eye contact, profile view, shallow depth of field, quiet tension"], ["duo", "関係性", "D03 肩を組む", "仲良しコンビの笑顔", ["肩組み", "笑顔", "コンビ"], "two characters side by side with arms around each other's shoulders, laughing together, relaxed friendly pose, looking at viewer, upper body shot"], ["duo", "関係性", "D04 手をつなぐ", "並んで歩く二人", ["手つなぎ", "歩く", "日常"], "two characters walking side by side holding hands, fingers interlocked, natural stride, seen from the front, gentle everyday atmosphere"], ["duo", "ポーズ", "D05 おんぶ", "元気な piggyback", ["おんぶ", "元気", "全身"], "one character giving the other a piggyback ride, the rider holding onto shoulders and laughing, carrier leaning forward, dynamic full body pose"], ["duo", "ポーズ", "D06 姫抱っこ", "お姫様抱っこ", ["姫抱っこ", "ロマンチック", "全身"], "one character carrying the other in a bridal carry, arms under knees and back, the carried character holding onto the carrier's neck, surprised expression, full body shot"], ["duo", "関係性", "D07 壁ドン", "壁際の接近", ["壁ドン", "接近", "ドキドキ"], "one character cornering the other against a wall with one hand pressed beside their head, leaning in close, the other character looking up flustered, dramatic close composition"], ["duo", "関係性", "D08 顎クイ", "顎を持ち上げる仕草", ["顎クイ", "接近", "視線"], "one character gently lifting the other's chin with two fingers, faces close, eye contact, teasing confident smile versus flustered expression, close-up shot"], ["duo", "ポーズ", "D09 ハイタッチ", "勢いのあるハイタッチ", ["ハイタッチ", "元気", "動き"], "two characters giving each other an energetic high five mid-jump, hands meeting above their heads, joyful expressions, dynamic action pose, full body shot"], ["duo", "ポーズ", "D10 頬をつねる", "いたずらっぽい頬つねり", ["頬つねり", "いたずら", "表情"], "one character playfully pinching both cheeks of the other, stretched squished face, annoyed pout versus mischievous grin, comedic close-up composition"], ["duo", "関係性", "D11 頭ポンポン", "身長差のある頭ポンポン", ["頭ポンポン", "身長差", "優しい"], "taller character gently patting the head of a shorter character, shorter character looking down shyly with closed eyes, clear height difference, warm gentle atmosphere"], ["duo", "距離感", "D12 傘を分け合う", "相合傘の距離感", ["相合傘", "雨", "接近"], "two characters sharing one umbrella in the rain, shoulders pressed together, one shoulder getting wet, raindrops on the umbrella edge, quiet romantic mood"], ["duo", "距離感", "D13 背比べ", "背中合わせの身長比べ", ["背比べ", "身長差", "日常"], "two characters standing back to back comparing heights, one holding a flat hand above the other's head, playful expressions, full body shot, plain background"], ["duo", "距離感", "D14 肩に寄りかかる", "眠って寄りかかる", ["寄りかかり", "眠い", "ソファ"], "two characters sitting side by side, one asleep leaning their head on the other's shoulder, the other sitting still and glancing sideways, calm quiet composition"], ["duo", "距離感", "D15 向かい合って座る", "膝を突き合わせる距離", ["向かい合う", "座る", "会話"], "two characters sitting facing each other with knees almost touching, leaning forward in conversation, seen from the side, intimate everyday scene"], ["duo", "ポーズ", "D16 後ろから抱きつく", "不意打ちのハグ", ["ハグ", "後ろから", "驚き"], "one character hugging the other from behind, arms wrapped around the waist, chin resting on the shoulder, the hugged character surprised, warm playful mood"], ["duo", "ポーズ", "D17 拳を合わせる", "相棒の拳タッチ", ["拳タッチ", "相棒", "決意"], "two characters bumping fists at chest height, confident determined expressions, looking at each other, dynamic diagonal composition, upper body shot"], ["duo", "ポーズ", "D18 鏡合わせポーズ", "左右対称のミラーポーズ", ["鏡合わせ", "対称", "ポーズ"], "two characters in mirrored symmetrical poses facing each other, same gesture reflected left and right, perfectly balanced composition, graphic poster-like framing"], ["duo", "関係性", "D19 片方だけカメラ目線", "視線のすれ違い", ["カメラ目線", "視線", "物語"], "one character looking directly at the viewer while the other gazes only at their partner, contrasting lines of sight, storytelling composition, upper body shot"], ["duo", "距離感", "D20 すれ違いざま", "振り返るすれ違い", ["すれ違い", "振り返り", "物語"], "two characters passing each other in opposite directions, both glancing back over their shoulders at the same moment, motion blur on the background, cinematic composition"], ["cmp", "顔・上半身", "P01 顔ドアップ", "画面いっぱいの顔", ["顔ドアップ", "迫力", "表情"], "extreme close-up of a face filling the whole frame, eyes looking directly at viewer, detailed facial expression, cropped at the forehead and chin, bold graphic composition"], ["cmp", "顔・上半身", "P02 バストアップ", "一番使いやすい基本形", ["バストアップ", "基本", "正面"], "bust shot portrait, character centered, shoulders and chest visible, looking at viewer, clean simple background, balanced headroom"], ["cmp", "全身・引き", "P03 全身引き", "余白のある全身", ["全身", "引き", "余白"], "full body shot from a distance, character small in a wide frame, generous negative space around the figure, ground line low in the frame, poster-like composition"], ["cmp", "全身・引き", "P04 俯瞰", "上から見下ろす構図", ["俯瞰", "見下ろし", "角度"], "high angle shot looking down at the character, foreshortened body, face tilted up toward the camera, floor pattern visible around the figure"], ["cmp", "全身・引き", "P05 あおり", "下から見上げる迫力", ["あおり", "見上げ", "迫力"], "low angle shot looking up at the character, heroic imposing perspective, legs and coat foreshortened, sky filling the background"], ["cmp", "顔・上半身", "P06 横顔プロフィール", "横顔のシルエット", ["横顔", "プロフィール", "静か"], "side profile portrait, character facing left, clean silhouette against a plain background, gaze directed into the empty space ahead, calm minimal composition"], ["cmp", "顔・上半身", "P07 後ろ姿振り返り", "肩越しの視線", ["後ろ姿", "振り返り", "視線"], "character seen from behind looking back over one shoulder at the viewer, hair and clothing flowing with the turn, three-quarter back view"], ["cmp", "演出", "P08 斜めダイナミック", "傾いた画面の勢い", ["斜め", "ダイナミック", "動き"], "dutch angle composition, tilted horizon, dynamic diagonal lines, character lunging toward the camera, energetic action framing"], ["cmp", "演出", "P09 三分割", "ずらして置く構図", ["三分割", "余白", "視線誘導"], "rule of thirds composition, character placed on the left third of the frame, gaze directed into the open space on the right, balanced negative space"], ["cmp", "演出", "P10 左右対称", "シンメトリーの安定感", ["対称", "正面", "ポスター"], "perfectly symmetrical composition, character centered and facing front, mirrored background elements on both sides, formal poster-like framing"], ["cmp", "演出", "P11 前景ぼかし", "手前のぼけで奥行き", ["前景ぼかし", "奥行き", "葉"], "foreground bokeh framing, blurred leaves and light spots in the near foreground, character in sharp focus in the middle distance, layered depth"], ["cmp", "演出", "P12 窓枠フレーミング", "枠の中の枠", ["フレーミング", "窓", "額縁"], "frame within a frame composition, character seen through a window frame, dark interior edges surrounding the bright scene, voyeuristic storytelling mood"], ["cmp", "演出", "P13 魚眼レンズ", "歪む広角の楽しさ", ["魚眼", "広角", "歪み"], "fisheye lens distortion, character leaning close to the camera, exaggerated large hands and face, curved background edges, playful energetic composition"], ["cmp", "顔・上半身", "P14 自撮り風", "腕を伸ばした自撮り", ["自撮り", "日常", "接近"], "selfie-style composition, arm extended toward the camera, slightly high angle, casual smile, background slightly blurred, smartphone photo feeling"], ["cmp", "演出", "P15 鏡越し", "鏡の中のもう一人", ["鏡", "反射", "物語"], "character looking into a mirror, reflection visible facing the viewer while the real character is seen from behind, storytelling composition with two faces"], ["cmp", "演出", "P16 影が主役", "長い影のシルエット", ["影", "夕日", "シルエット"], "long dramatic shadow stretching across the ground toward the viewer, small character silhouette at the far end, sunset backlight, graphic minimal composition"], ["cmp", "演出", "P17 逆光シルエット", "光の輪郭だけ見せる", ["逆光", "シルエット", "光"], "backlit silhouette, character outlined by a bright rim of light, face in shadow, glowing edges on hair and shoulders, dramatic contrast"], ["cmp", "演出", "P18 コラージュ風", "ポップな切り貼り", ["コラージュ", "ポップ", "グラフィック"], "pop collage composition, cut-out character with white sticker outline, halftone dots, bold graphic shapes and torn paper edges, vivid flat colors, sticker style"], ["cmp", "演出", "P19 漫画コマ割り", "表情違いのコマ割り", ["コマ割り", "漫画", "表情"], "comic panel layout, multiple panels showing the same character with different expressions and angles, thick black panel borders, manga page composition"], ["cmp", "全身・引き", "P20 余白ポスター", "文字を置ける余白", ["余白", "ポスター", "ミニマル"], "minimal poster composition, character placed in the lower third, large empty copy space above for title text, flat solid background color, clean graphic design"], ["etc", "エフェクト", "X01 桜吹雪", "舞い散る花びら", ["桜", "花びら", "春"], "cherry blossom petals falling and swirling around the character, petals in the foreground and background, soft spring light, gentle breeze in hair and clothes"], ["etc", "エフェクト", "X02 雪と吐息", "白い息の冬", ["雪", "吐息", "冬"], "falling snowflakes, visible white breath in cold air, snow resting on hair and shoulders, pale winter light, quiet atmosphere"], ["etc", "エフェクト", "X03 雨粒と水しぶき", "濡れた質感の雨", ["雨", "水しぶき", "濡れ"], "heavy rain, raindrops splashing on the ground, wet hair and clothes clinging, droplets on skin, moody overcast light"], ["etc", "エフェクト", "X04 夕日レンズフレア", "光の輪と夕焼け", ["夕日", "フレア", "逆光"], "golden sunset lens flare, circular light artifacts, warm orange glow wrapping around the character, long shadows, nostalgic atmosphere"], ["etc", "エフェクト", "X05 ネオンライト", "色のついた光の縁", ["ネオン", "夜", "光"], "neon lighting, pink and blue neon glow from opposite sides, colored rim light on the character, dark night background, cyberpunk mood"], ["etc", "エフェクト", "X06 星屑キラキラ", "星と光の粒", ["星", "キラキラ", "魔法"], "sparkling star particles floating around the character, four-pointed sparkles, tiny glowing dots, magical dreamy atmosphere"], ["etc", "エフェクト", "X07 羽根が舞う", "白い羽根の浮遊", ["羽根", "浮遊", "幻想"], "white feathers floating and drifting in the air around the character, soft light from above, ethereal sacred atmosphere"], ["etc", "エフェクト", "X08 泡と水中光", "水の中の光の揺れ", ["水中", "泡", "光"], "underwater scene, rising air bubbles, caustic light patterns dancing on skin and clothes, hair floating weightlessly, blue-green water"], ["etc", "エフェクト", "X09 炎と火の粉", "燃える火の粉", ["炎", "火の粉", "熱"], "flames and glowing embers rising around the character, sparks drifting upward, warm orange light on one side, dramatic dark background"], ["etc", "エフェクト", "X10 氷と霜", "凍る結晶の質感", ["氷", "霜", "結晶"], "ice crystals and frost forming on surfaces, frozen breath, pale blue crystalline patterns, cold sparkling light"], ["etc", "エフェクト", "X11 電気エフェクト", "走る電流の弧", ["電気", "雷", "エフェクト"], "electric arcs crackling around the character's hand, branching lightning tendrils, bright blue-white glow, sparks flying"], ["etc", "小物", "X12 ハートとリボン", "ポップな装飾小物", ["ハート", "リボン", "ポップ"], "floating heart shapes and ribbon decorations around the character, pop graphic stickers, pink and red accents, cheerful decorative composition"], ["etc", "小物", "X13 音符と五線譜", "流れる音楽の記号", ["音符", "音楽", "記号"], "musical notes and flowing staff lines swirling around the character, notes trailing like a ribbon, rhythmic graphic composition"], ["etc", "小物", "X14 本と紙吹雪", "舞うページの紙", ["本", "紙", "舞う"], "open book with pages flying out and swirling around the character, loose sheets floating in the air, magical library atmosphere"], ["etc", "小物", "X15 スイーツ小物盛り", "お菓子に囲まれる", ["スイーツ", "小物", "可愛い"], "character surrounded by oversized sweets as props, giant lollipop, macarons, cake slice and candy decorations, pastel pop composition"], ["etc", "小物", "X16 ぬいぐるみ相棒", "抱えたぬいぐるみ", ["ぬいぐるみ", "相棒", "可愛い"], "character holding a large plush toy companion, plush almost as big as the character, soft stuffed texture, cozy cute atmosphere"], ["etc", "小物", "X17 武器小物構え", "武器を持った構え", ["武器", "構え", "戦闘"], "character holding a weapon prop in a ready stance, weapon angled diagonally across the frame, dynamic battle-ready pose, dramatic lighting"], ["etc", "小物", "X18 雨具小物", "傘と長靴の雨の日", ["傘", "長靴", "雨"], "clear vinyl umbrella and colorful rain boots as props, puddle reflections, raindrops on the umbrella surface, cheerful rainy day mood"], ["etc", "質感・色", "X19 レトロフィルム質感", "古い写真の粒子感", ["フィルム", "レトロ", "質感"], "retro film photo texture, visible grain, faded warm colors, light leaks at the edges, nostalgic analog photograph feeling"], ["etc", "質感・色", "X20 水彩質感", "にじむ水彩の境界", ["水彩", "にじみ", "質感"], "watercolor painting texture, pigment bleeding at the edges, visible paper grain, soft color pools and granulation, hand-painted feeling"]];
+const CAT = {out:"衣装",cmp:"構図",bg:"背景",duo:"二人",etc:"その他"};
+const MODES = [
+{id:"out-cmp", name:"衣装＋構図", desc:"お洋服1枚と構図1枚の王道セット", cats:["out","cmp"]},
+{id:"out-bg", name:"衣装＋背景", desc:"お洋服1枚と背景1枚のセット", cats:["out","bg"]},
+{id:"out-cmp-bg", name:"衣装＋構図＋背景", desc:"3枚ぜんぶ入り豪華セット", cats:["out","cmp","bg"]},
+{id:"duo-bg", name:"二人＋背景", desc:"二人カードと背景のセット", cats:["duo","bg"]},
+{id:"omakase", name:"おまかせ3枚", desc:"全カテゴリからランダムに3枚", cats:null}
+];
+const CARDS = RAW.map(a=>{
+const sp = a[2].indexOf(" ");
+const code = a[2].slice(0,sp), title = a[2].slice(sp+1);
+const hasImg = (a[0]==="out"||a[0]==="bg");
+return {cat:a[0], sub:a[1], code, title, desc:a[3], tags:a[4], prompt:a[5],
+img: hasImg? "https://2525582.github.io/motif/images/prompts/"+code.toLowerCase()+".jpg": null};
+});
+const BY_CODE = {}; CARDS.forEach(c=>BY_CODE[c.code]=c);
+const BY_CAT = {}; Object.keys(CAT).forEach(k=>BY_CAT[k]=CARDS.filter(c=>c.cat===k));
+
+const LS_KEY = "sodaPromptGachaV1";
+let S = {exp:0, coins:0, diamonds:0, collected:[], favorites:[], favSets:[], history:[], appearance:"", mode:"out-cmp"};
+try{ const saved = JSON.parse(localStorage.getItem(LS_KEY)||"null"); if(saved) S = Object.assign(S,saved);}catch(e){}
+function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(S));}catch(e){}}
+const $ = id=>document.getElementById(id);
+function esc(s){ return String(s).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));}
+let toastTimer = 0;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show");
+clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),1900);}
+function copyText(text,msg){
+const done=()=>toast(msg||"コピーしたよ ☆");
+if(navigator.clipboard && navigator.clipboard.writeText){
+navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text,done));
+} else fallbackCopy(text,done);
+}
+function fallbackCopy(text,done){
+const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+document.body.appendChild(ta); ta.select();
+try{ document.execCommand("copy"); done();}catch(e){ toast("コピーできなかった…長押しで選んでね");}
+ta.remove();
+}
+function placeholderHTML(card){
+return '<div class="placeholder"><i style="width:44px;height:44px;left:10%;top:12%"></i>'+
+'<i style="width:26px;height:26px;right:14%;top:24%"></i><i style="width:34px;height:34px;right:20%;bottom:14%"></i>'+
+'<i style="width:18px;height:18px;left:18%;bottom:24%"></i>'+
+'<div><div class="star">☆</div><div class="psub">'+esc(CAT[card.cat])+' ☆ '+esc(card.sub)+'</div></div></div>';
+}
+function phHTML(card, eager){
+return card.img? '<img src="'+card.img+'" alt="'+esc(card.title)+'" '+(eager?'':'loading="lazy"')+'>': placeholderHTML(card);
+}
+function rollRarity(){ const r=Math.random(); return r<0.10?"SSR":(r<0.40?"SR":"R");}
+function rarityStars(r){ return r==="SSR"?"☆☆☆":(r==="SR"?"☆☆":"☆");}
+
+/* ---------- status / home ---------- */
+function renderStatus(){
+const rank = Math.floor(S.exp/100)+1, inRank = S.exp%100;
+$("stRank").textContent = "RANK "+rank;
+$("stExpBar").style.width = inRank+"%";
+$("stExpText").textContent = "EXP "+inRank+" / 100";
+$("stDia").textContent = S.diamonds;
+$("stCoin").textContent = S.coins.toLocaleString();
+$("colCount").textContent = S.collected.length+" / "+CARDS.length;
+$("colBar").style.width = (S.collected.length/CARDS.length*100)+"%";
+const fb=$("favBadge"); fb.hidden = S.favorites.length===0; fb.textContent=S.favorites.length;
+}
+function renderPickup(){
+const now=new Date();
+const seed = now.getFullYear()*372 + (now.getMonth()+1)*31 + now.getDate();
+const card = BY_CAT.out[seed % BY_CAT.out.length];
+$("pickupCard").innerHTML =
+'<div class="ph">'+phHTML(card,true)+'<span class="tag">☆ 今日のピックアップ</span></div>'+
+'<div class="info"><div class="ttl">'+esc(card.code)+' '+esc(card.title)+'</div>'+
+'<div class="desc">'+esc(card.desc)+' ☆ タップで詳細</div></div>';
+$("pickupCard").onclick=()=>openDetail(card.code);
+}
+/* ---------- navigation ---------- */
+function showView(name){
+document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active", v.id==="view-"+name));
+document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("sel", t.dataset.view===name));
+window.scrollTo(0,0);
+if(name==="dex") renderDex();
+if(name==="fav") renderFav();
+if(name==="history") renderHistory();
+}
+document.querySelectorAll(".tab").forEach(t=>t.onclick=()=>showView(t.dataset.view));
+$("btnHomeGacha").onclick=()=>showView("gacha");
+$("btnGoFav").onclick=()=>showView("fav");
+$("btnGoDex").onclick=()=>showView("dex");
+$("btnGoHist").onclick=()=>showView("history");
+$("eventBanner").onclick=()=>{ setMode("out-cmp"); showView("gacha");};
+$("btnNotice").onclick=()=>{
+openSheet('<div class="cat">☆ お知らせ ☆</div><div class="ttl">ソーダパック開催中</div>'+
+'<div class="desc">衣装50・構図20・背景50・二人20・その他20、全160枚のプロンプトカードが入ってるよ。パックを横にスライドして切って開封してね。引いたカードはキャラの見た目と合体して、そのままコピーできるよ ☆</div>'+
+'<button class="btn btn-main" onclick="closeSheet();showView(\'gacha\')">ガチャへ行く ☆</button>');
+};
+/* ---------- gacha modes / machine ---------- */
+function renderModes(){
+$("modeList").innerHTML = MODES.map(m=>
+'<button class="mode'+(S.mode===m.id?" sel":"")+'" data-mode="'+m.id+'">'+
+'<span><span class="mt">'+esc(m.name)+'</span><br><span class="md">'+esc(m.desc)+'</span></span>'+
+'<span class="cnt">'+(m.cats?m.cats.length:3)+'枚入り</span></button>').join("");
+document.querySelectorAll(".mode").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+}
+function setMode(id){ S.mode=id; save(); renderModes();}
+function renderCapsules(){
+const colors=[["#ff8fb5","#fff"],["#7fdcff","#fff"],["#ffc94d","#fff"],["#b79cff","#fff"],["#8ff0c8","#fff"],["#ffb37f","#fff"]];
+let html="";
+for(let i=0;i<14;i++){
+const c=colors[i%colors.length];
+const left=4+((i*67)%82), top=44+((i*37)%46), rot=(i*53)%70-35;
+html+='<span class="capsule" style="left:'+left+'%;top:'+top+'%;transform:rotate('+rot+'deg);background:linear-gradient(90deg,'+c[0]+' 50%,'+c[1]+' 50%)"></span>';
+}
+$("dome").innerHTML=html;
+}
+function pickFrom(cat, exclude){
+const pool=BY_CAT[cat].filter(c=>!exclude.includes(c.code));
+return pool[Math.floor(Math.random()*pool.length)];
+}
+let currentDraw=null; // {mode, items:[{code,rarity}]}
+function drawCards(modeId){
+const mode=MODES.find(m=>m.id===modeId)||MODES[0];
+const items=[]; const used=[];
+if(mode.cats){
+mode.cats.forEach(cat=>{ const c=pickFrom(cat,used); used.push(c.code); items.push({code:c.code,rarity:rollRarity()});});
+}else{
+while(items.length<3){
+const c=CARDS[Math.floor(Math.random()*CARDS.length)];
+if(used.includes(c.code)) continue;
+used.push(c.code); items.push({code:c.code,rarity:rollRarity()});
+}
+}
+return {mode:mode.id, items};
+}
+$("knobBtn").onclick=()=>{
+const knob=$("knobBtn"); knob.classList.remove("spin"); void knob.offsetWidth; knob.classList.add("spin");
+startGacha(S.mode);
+};
+function startGacha(modeId){
+currentDraw=drawCards(modeId);
+const mode=MODES.find(m=>m.id===modeId);
+$("packMode").textContent=mode.name+" ☆ "+currentDraw.items.length+"枚入り";
+resetPack();
+$("packOverlay").classList.add("open");
+document.body.style.overflow="hidden";
+}
+/* ---------- pack opening ---------- */
+let cutProgress=0, dragging=false, dragStartX=0, dragBase=0, packOpened=false;
+function resetPack(){
+cutProgress=0; packOpened=false;
+$("packCut").style.width="0"; $("cutBarFill").style.width="0";
+$("packSeal").style.transform="none";
+}
+function setCut(p){
+cutProgress=Math.max(0,Math.min(1,p));
+$("packCut").style.width=(cutProgress*100)+"%";
+$("cutBarFill").style.width=(cutProgress*100)+"%";
+$("packSeal").style.transform="translateX("+(cutProgress*46)+"px) rotate("+(cutProgress*7)+"deg)";
+if(cutProgress>=0.65 &&!packOpened) openPack();
+}
+const packEl=$("packEl");
+packEl.addEventListener("pointerdown",e=>{ dragging=true; dragStartX=e.clientX; dragBase=cutProgress; packEl.setPointerCapture(e.pointerId);});
+packEl.addEventListener("pointermove",e=>{
+if(!dragging) return;
+const w=packEl.getBoundingClientRect().width;
+setCut(dragBase + (e.clientX-dragStartX)/w);
+});
+["pointerup","pointercancel"].forEach(ev=>packEl.addEventListener(ev,()=>{ dragging=false;}));
+$("packTapOpen").onclick=()=>{ if(!packOpened) openPack();};
+$("packSkip").onclick=()=>{ if(!packOpened) openPack();};
+function openPack(){
+packOpened=true;
+$("packOverlay").classList.remove("open");
+awardDraw(currentDraw);
+revealIndex=0;
+showReveal();
+$("revealOverlay").classList.add("open");
+}
+function awardDraw(draw){
+const beforeRank=Math.floor(S.exp/100)+1;
+S.exp += 30; S.coins += 50;
+let ssr=0;
+draw.items.forEach(it=>{
+if(!S.collected.includes(it.code)) S.collected.push(it.code);
+if(it.rarity==="SSR") ssr++;
+});
+if(ssr>0) S.diamonds += ssr*3;
+S.history.unshift({id:Date.now(), date:new Date().toISOString(), mode:draw.mode,
+items:draw.items.map(i=>({code:i.code,rarity:i.rarity}))});
+S.history=S.history.slice(0,50);
+save(); renderStatus();
+const afterRank=Math.floor(S.exp/100)+1;
+if(afterRank>beforeRank) setTimeout(()=>toast("RANK UP ☆ RANK "+afterRank+" になったよ"),350);
+}
+/* ---------- reveal ---------- */
+let revealIndex=0;
+function showReveal(){
+const it=currentDraw.items[revealIndex];
+const card=BY_CODE[it.code];
+const cls=it.rarity.toLowerCase();
+$("revealCard").innerHTML=
+'<button class="bigcard '+cls+'" id="bigCardBtn"><div class="ph">'+phHTML(card,true)+'</div>'+
+'<div class="bi"><div class="rarity '+cls+'">'+it.rarity+' '+rarityStars(it.rarity)+'</div>'+
+'<div class="cat">'+esc(CAT[card.cat])+' ☆ '+esc(card.sub)+' ☆ '+esc(card.code)+'</div>'+
+'<div class="ttl">'+esc(card.title)+'</div><div class="desc">'+esc(card.desc)+'</div></div></button>';
+$("bigCardBtn").onclick=nextReveal;
+$("revealCount").textContent=(revealIndex+1)+" / "+currentDraw.items.length+" 枚目";
+$("revealNext").textContent = revealIndex<currentDraw.items.length-1? "タップで次のカードへ ▶": "タップで結果へ ▶";
+}
+function nextReveal(){
+if(revealIndex<currentDraw.items.length-1){ revealIndex++; showReveal();}
+else showResult();
+}
+$("revealNext").onclick=nextReveal;
+$("revealSkip").onclick=showResult;
+$("revealDetail").onclick=()=>openDetail(currentDraw.items[revealIndex].code);
+/* ---------- result ---------- */
+function combinedPrompt(){
+const look=S.appearance.trim();
+const parts=[look||"\u3010\u30ad\u30e3\u30e9\u5bb9\u59ff\u3011"];
+currentDraw.items.forEach(it=>parts.push(BY_CODE[it.code].prompt));
+return parts.join(", ");
+}
+function combinedNegative(){
+const seen=new Set(); const out=[];
+currentDraw.items.forEach(it=>{
+(NEG[BY_CODE[it.code].cat]||"").split(",").forEach(t=>{
+const s=t.trim(); if(s &&!seen.has(s)){ seen.add(s); out.push(s);}
+});
+});
+return out.join(", ");
+}
+function renderResult(){
+$("resultList").innerHTML=currentDraw.items.map((it,i)=>{
+const c=BY_CODE[it.code];
+return '<div class="res-item"><div class="thumb">'+phHTML(c)+'</div>'+
+'<div class="rm"><div class="rc">'+esc(CAT[c.cat])+' ☆ '+it.rarity+' '+rarityStars(it.rarity)+' ☆ '+esc(c.code)+'</div>'+
+'<div class="rt">'+esc(c.title)+'</div><div class="rl">'+c.prompt.length+'文字</div></div>'+
+'<div style="display:grid;gap:6px"><button class="small-btn" data-detail="'+c.code+'">詳細</button>'+
+'<button class="small-btn" data-redraw="'+i+'">引き直す</button></div></div>';
+}).join("");
+document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>openDetail(b.dataset.detail));
+document.querySelectorAll("[data-redraw]").forEach(b=>b.onclick=()=>redrawOne(Number(b.dataset.redraw)));
+$("lookInput").value=S.appearance;
+$("combinedPreview").textContent=combinedPrompt();
+}
+function redrawOne(i){
+const old=currentDraw.items[i];
+const cat=BY_CODE[old.code].cat;
+const used=currentDraw.items.map(x=>x.code);
+const c=pickFrom(cat,used);
+currentDraw.items[i]={code:c.code,rarity:rollRarity()};
+if(!S.collected.includes(c.code)) S.collected.push(c.code);
+save(); renderStatus(); renderResult();
+toast("引き直したよ ☆ "+c.title);
+}
+function showResult(){
+$("revealOverlay").classList.remove("open");
+renderResult();
+$("resultOverlay").classList.add("open");
+$("resultOverlay").scrollTop=0;
+}
+function closeResult(){
+$("resultOverlay").classList.remove("open");
+document.body.style.overflow="";
+}
+$("resultClose").onclick=closeResult;
+$("resultHome").onclick=()=>{ closeResult(); showView("home");};
+$("againBtn").onclick=()=>{ $("resultOverlay").classList.remove("open"); startGacha(currentDraw.mode);};
+$("lookInput").addEventListener("input",e=>{
+S.appearance=e.target.value; save();
+$("combinedPreview").textContent=combinedPrompt();
+});
+$("lookClear").onclick=()=>{ S.appearance=""; save(); $("lookInput").value=""; $("combinedPreview").textContent=combinedPrompt();};
+$("copyCombined").onclick=()=>copyText(combinedPrompt(),"完成プロンプトをコピーしたよ ☆");
+$("copyNegative").onclick=()=>copyText(combinedNegative(),"ネガティブをコピーしたよ ☆");
+$("saveFavSet").onclick=()=>{
+S.favSets.unshift({id:Date.now(), date:new Date().toISOString(), mode:currentDraw.mode,
+items:currentDraw.items.map(i=>({code:i.code,rarity:i.rarity})), appearance:S.appearance});
+S.favSets=S.favSets.slice(0,50); save();
+toast("お気に入りに保存したよ ☆");
+};
+/* ---------- dex ---------- */
+let dexCat="all", dexQuery="";
+function renderDexChips(){
+const list=[["all","すべて"],["out","衣装"],["cmp","構図"],["bg","背景"],["duo","二人"],["etc","その他"]];
+$("dexChips").innerHTML=list.map(([k,label])=>{
+const n=k==="all"?CARDS.length:BY_CAT[k].length;
+return '<button class="chip'+(dexCat===k?" sel":"")+'" data-cat="'+k+'">'+label+' '+n+'</button>';
+}).join("");
+document.querySelectorAll("#dexChips.chip").forEach(b=>b.onclick=()=>{ dexCat=b.dataset.cat; renderDex();});
+}
+function miniHTML(card){
+const got=S.collected.includes(card.code);
+return '<button class="mini'+(got?"":" locked")+'" data-code="'+card.code+'">'+
+'<div class="ph">'+phHTML(card)+'<span class="got">'+(got?"☆ 入手済み":"未入手")+'</span></div>'+
+'<div class="mi"><div class="cat">'+esc(CAT[card.cat])+' ☆ '+esc(card.code)+'</div>'+
+'<div class="ttl">'+esc(card.title)+'</div></div></button>';
+}
+function renderDex(){
+renderDexChips();
+const q=dexQuery.trim().toLowerCase();
+const list=CARDS.filter(c=>{
+if(dexCat!=="all" && c.cat!==dexCat) return false;
+if(!q) return true;
+return (c.code+" "+c.title+" "+c.desc+" "+c.sub+" "+c.tags.join(" ")).toLowerCase().includes(q);
+});
+$("dexGrid").innerHTML=list.map(miniHTML).join("");
+$("dexEmpty").hidden=list.length>0;
+document.querySelectorAll("#dexGrid.mini").forEach(b=>b.onclick=()=>openDetail(b.dataset.code));
+}
+$("dexSearch").addEventListener("input",e=>{ dexQuery=e.target.value; renderDex();});
+/* ---------- favorites / history ---------- */
+function setLabel(entry){
+return entry.items.map(i=>BY_CODE[i.code]?BY_CODE[i.code].title:i.code).join(" ＋ ");
+}
+function fmtDate(iso){
+const d=new Date(iso);
+return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+}
+function restoreSet(entry){
+currentDraw={mode:entry.mode||"out-cmp", items:entry.items.map(i=>({code:i.code,rarity:i.rarity||"R"}))};
+if(typeof entry.appearance==="string"){ S.appearance=entry.appearance; save();}
+document.body.style.overflow="hidden";
+showResult();
+}
+function renderFav(){
+$("favSets").innerHTML = S.favSets.length? S.favSets.map((e,i)=>
+'<div class="list-item" style="display:flex;gap:8px;align-items:center">'+
+'<button style="flex:1;text-align:left;min-width:0" data-favset="'+i+'"><div class="lt">'+esc(setLabel(e))+'</div>'+
+'<div class="lm">'+fmtDate(e.date)+' ☆ タップで結果画面に復元</div></button>'+
+'<button class="del-btn" data-delfavset="'+i+'">削除</button></div>').join("")
+: '<div class="empty">保存したセットはまだないよ</div>';
+document.querySelectorAll("[data-favset]").forEach(b=>b.onclick=()=>restoreSet(S.favSets[Number(b.dataset.favset)]));
+document.querySelectorAll("[data-delfavset]").forEach(b=>b.onclick=()=>{
+S.favSets.splice(Number(b.dataset.delfavset),1); save(); renderFav(); toast("削除したよ");
+});
+const favCards=S.favorites.map(c=>BY_CODE[c]).filter(Boolean);
+$("favGrid").innerHTML=favCards.map(miniHTML).join("");
+$("favEmpty").hidden=favCards.length>0;
+document.querySelectorAll("#favGrid.mini").forEach(b=>b.onclick=()=>openDetail(b.dataset.code));
+}
+function renderHistory(){
+$("histList").innerHTML=S.history.map((e,i)=>
+'<button class="list-item" data-hist="'+i+'"><div class="lt">'+esc(setLabel(e))+'</div>'+
+'<div class="lm">'+fmtDate(e.date)+' ☆ '+(MODES.find(m=>m.id===e.mode)||{}).name+' ☆ タップで復元</div></button>').join("");
+$("histEmpty").hidden=S.history.length>0;
+document.querySelectorAll("[data-hist]").forEach(b=>b.onclick=()=>restoreSet(S.history[Number(b.dataset.hist)]));
+}
+/* ---------- detail modal ---------- */
+function openSheet(html){
+$("detailSheet").innerHTML='<button class="close-x" onclick="closeSheet()">×</button>'+html;
+$("detailModal").classList.add("open");
+}
+function closeSheet(){ $("detailModal").classList.remove("open");}
+$("detailModal").addEventListener("click",e=>{ if(e.target===$("detailModal")) closeSheet();});
+function openDetail(code){
+const c=BY_CODE[code]; if(!c) return;
+if(!S.collected.includes(code)){ S.collected.push(code); save(); renderStatus();}
+const isFav=S.favorites.includes(code);
+openSheet(
+'<div class="ph">'+phHTML(c,true)+'</div>'+
+'<div class="cat">'+esc(CAT[c.cat])+' ☆ '+esc(c.sub)+' ☆ '+esc(c.code)+'</div>'+
+'<div class="ttl">'+esc(c.title)+'</div><div class="desc">'+esc(c.desc)+'</div>'+
+'<div class="tags">'+c.tags.map(t=>'<span class="tagchip">'+esc(t)+'</span>').join("")+'</div>'+
+'<div class="prompt-box"><b>プロンプト（'+c.prompt.length+'文字）</b>'+esc(c.prompt)+'</div>'+
+'<div class="prompt-box"><b>ネガティブ</b>'+esc(NEG[c.cat]||"")+'</div>'+
+'<div class="btn-row"><button class="btn btn-main" id="dCopy">プロンプトをコピー</button>'+
+'<button class="btn btn-sub" id="dCopyNeg">ネガティブをコピー</button></div>'+
+'<button class="btn btn-sub" id="dFav">'+(isFav?"☆ お気に入りから外す":"☆ お気に入りに追加")+'</button>');
+$("dCopy").onclick=()=>copyText(c.prompt,"プロンプトをコピーしたよ ☆");
+$("dCopyNeg").onclick=()=>copyText(NEG[c.cat]||"","ネガティブをコピーしたよ ☆");
+$("dFav").onclick=()=>{
+const i=S.favorites.indexOf(code);
+if(i>=0) S.favorites.splice(i,1); else S.favorites.push(code);
+save(); renderStatus(); openDetail(code);
+if($("view-fav").classList.contains("active")) renderFav();
+toast(i>=0?"お気に入りから外したよ":"お気に入りに追加したよ ☆");
+};
+}
+/* ---------- bubbles ---------- */
+(function(){
+let html="";
+for(let i=0;i<16;i++){
+const size=10+((i*29)%34), left=(i*61)%100, dur=14+((i*7)%16), delay=-(i*3.7)%20;
+html+='<i style="width:'+size+'px;height:'+size+'px;left:'+left+'%;bottom:-40px;animation-duration:'+dur+'s;animation-delay:'+delay+'s"></i>';
+}
+$("bubbles").innerHTML=html;
+})();
+/* ---------- init ---------- */
+renderStatus(); renderPickup(); renderModes(); renderCapsules();
+</script>
+</body>
+</html>
